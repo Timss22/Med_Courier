@@ -3,27 +3,34 @@
 The robot localises along a leg by counting features, but that is dead-reckoning:
 one miscount and it is lost. Recognising the station on arrival gives GROUND TRUTH
 -- an independent check that "I really am at Room B" -- and it is the hook that
-lets a dispatcher send the robot to any room by name.
+lets the dispatcher send the robot to any room by name.
 
 Recognition happens AT the station (parked at the dead-end), where a marker is
-right in front of the camera -- it is a close-range read, not a look down the
-corridor, so the camera's field of view is not a limitation.
+right in front of the camera -- a close-range read, not a look down the corridor,
+so the camera's field of view is not a limitation.
 
-Two real-world implementations fit behind the same tiny ``read()`` interface:
+Two real-world implementations sit behind the same tiny ``read()`` interface:
 
-  * COLOUR card -- grab a camera frame, threshold in HSV, pick the nearest known
-    colour. Cheap; good for a handful of rooms; sensitive to lighting.
-  * ArUco MARKER -- a printed black/white coded square (a "fiducial"). OpenCV's
-    ``cv2.aruco`` reads its unique ID (and pose) robustly in varied light. The
-    right choice for a big hospital with many rooms; also enables precise docking.
+  * COLOUR card (:class:`CameraColorRecognizer`) -- a coloured card at each
+    station; classify the camera frame's dominant hue. Cheap, works for a handful
+    of rooms; sensitive to lighting.
+  * ArUco MARKER (:class:`ArucoRecognizer`) -- a printed black/white coded square
+    read by ``cv2.aruco``: gives a unique ID (and pose) robustly in varied light.
+    The right choice for a big hospital with many rooms.
 
-Both return a :class:`StationId`. The simulator supplies its own recogniser that
-reads the virtual world, so the dispatcher logic is identical on PC and on the Pi.
+The classification maths (hue -> station) is pure Python/numpy, so it unit-tests
+on any machine; only the frame *capture* needs cv2 and the Pi. Both recognisers
+return ``None`` whenever they cannot see/decide -- and the Dispatcher treats
+``None`` as "no marker visible, trust the feature count", so wiring a recogniser
+in is always safe even before any cards are mounted.
 """
 from __future__ import annotations
 
+import colorsys
 from enum import Enum
-from typing import Optional
+from typing import Any, Optional
+
+from .. import config
 
 
 class StationId(Enum):
@@ -34,8 +41,7 @@ class StationId(Enum):
     ROOMB = "room_b"
 
 
-#: what a coloured card at each station would look like (reference for the colour
-#: recogniser, and what the simulator "shows" the robot).
+#: the coloured card mounted at each station (also what the simulator "shows").
 STATION_COLOR = {
     StationId.DOCK: "cyan",
     StationId.PHARMACY: "blue",
@@ -43,7 +49,7 @@ STATION_COLOR = {
     StationId.ROOMA: "yellow",
 }
 
-#: if you switch to markers, this is the ID you would print on each room's tag.
+#: if you switch to markers, print these IDs on each room's tag (DICT_4X4_50).
 STATION_ARUCO_ID = {
     StationId.DOCK: 0,
     StationId.PHARMACY: 1,
@@ -51,6 +57,50 @@ STATION_ARUCO_ID = {
     StationId.ROOMB: 3,
 }
 
+# --- colour classification (pure: numpy/colorsys only, unit-testable) --------
+
+#: reference hue of each card colour, degrees on the 0-360 colour wheel
+_NAME_HUE = {"cyan": 180.0, "blue": 240.0, "green": 120.0, "yellow": 60.0}
+_REF_HUE = {st: _NAME_HUE[name] for st, name in STATION_COLOR.items()}
+
+HUE_TOLERANCE = 35.0    # max degrees off a reference hue to still count as it
+MIN_SATURATION = 0.35   # below this the pixel is grey/white floor, not a card
+MIN_VALUE = 0.15        # below this it is too dark to trust
+
+
+def classify_hsv(hue_deg: float, sat: float, val: float) -> Optional[StationId]:
+    """Map one HSV colour to the station whose card it matches, else None."""
+    if sat < MIN_SATURATION or val < MIN_VALUE:
+        return None                          # not a saturated card colour
+    best, best_err = None, 1e9
+    for st, ref in _REF_HUE.items():
+        err = abs(hue_deg - ref)
+        err = min(err, 360.0 - err)          # hue wraps around the wheel
+        if err < best_err:
+            best, best_err = st, err
+    return best if best_err <= HUE_TOLERANCE else None
+
+
+def classify_bgr_frame(frame: Any, patch: float = 0.5) -> Optional[StationId]:
+    """Classify a BGR image (OpenCV order) by the mean colour of its centre patch.
+
+    ``patch`` is the fraction of each dimension used (0.5 = the middle quarter of
+    the image), so floor/background around the card is ignored. Pure numpy +
+    ``colorsys`` -- no cv2 -- so it tests on any machine with synthetic frames.
+    """
+    h, w = frame.shape[0], frame.shape[1]
+    ph = max(1, int(h * patch / 2))
+    pw = max(1, int(w * patch / 2))
+    cy, cx = h // 2, w // 2
+    region = frame[cy - ph:cy + ph, cx - pw:cx + pw]
+    b = float(region[..., 0].mean()) / 255.0
+    g = float(region[..., 1].mean()) / 255.0
+    r = float(region[..., 2].mean()) / 255.0
+    hue, sat, val = colorsys.rgb_to_hsv(r, g, b)
+    return classify_hsv(hue * 360.0, sat, val)
+
+
+# --- the recogniser interface -------------------------------------------------
 
 class Recognizer:
     """Interface: :meth:`read` returns the StationId now seen, or ``None``."""
@@ -59,22 +109,95 @@ class Recognizer:
         raise NotImplementedError
 
 
-class CameraColorRecognizer(Recognizer):
-    """Real-robot recogniser skeleton (colour today, ArUco tomorrow).
+class _CameraRecognizerBase(Recognizer):
+    """Shared capture plumbing: open the MJPG stream once, remember if it's dead.
 
-    Kept as a documented skeleton because it needs the physical cards/markers and
-    lighting to tune. On the Pi you would fill ``read`` with either:
-
-      colour:  frame = camera.read_colour(); hsv = cv2.cvtColor(...);
-               pick the STATION whose colour range the frame best matches.
-      ArUco:   ids = cv2.aruco.detectMarkers(frame, DICT); map id -> StationId
-               via STATION_ARUCO_ID.
+    ``read()`` grabs a handful of frames and lets the subclass classify them. If
+    cv2 or the stream is unavailable the recogniser goes permanently silent
+    (returns None) instead of blocking every arrival -- the Dispatcher then just
+    trusts the feature count, exactly as before recognition existed.
     """
 
-    def __init__(self, camera) -> None:
-        self._camera = camera
+    FRAMES_PER_READ = 5
 
-    def read(self) -> Optional[StationId]:  # pragma: no cover - real hardware only
-        # frame = self._camera.read_gray()   # (real code reads colour / markers)
-        # ... classify to a StationId ...
+    def __init__(self, cam_url: Optional[str] = None) -> None:
+        self._url = cam_url if cam_url is not None else config.CAM_URL
+        self._cv2: Any = None
+        self._cap: Any = None
+        self._dead = False
+
+    def _ensure_open(self) -> bool:
+        if self._dead:
+            return False
+        if self._cap is not None:
+            return True
+        try:
+            import cv2  # type: ignore
+        except Exception:
+            self._dead = True
+            return False
+        cap = cv2.VideoCapture(self._url)
+        if not cap.isOpened():
+            cap.release()
+            self._dead = True                # don't retry (and block) every stop
+            return False
+        self._cv2, self._cap = cv2, cap
+        for _ in range(3):                   # flush stale buffered frames
+            cap.read()
+        return True
+
+    def release(self) -> None:
+        if self._cap is not None:
+            self._cap.release()
+            self._cap = None
+
+    def read(self) -> Optional[StationId]:
+        if not self._ensure_open():
+            return None
+        votes = {}
+        for _ in range(self.FRAMES_PER_READ):
+            ok, frame = self._cap.read()
+            if not ok or frame is None:
+                continue
+            st = self._classify(frame)
+            if st is not None:
+                votes[st] = votes.get(st, 0) + 1
+        if not votes:
+            return None
+        return max(votes, key=lambda s: votes[s])   # majority over the burst
+
+    def _classify(self, frame: Any) -> Optional[StationId]:  # pragma: no cover
+        raise NotImplementedError
+
+
+class CameraColorRecognizer(_CameraRecognizerBase):
+    """Recognise the coloured card at a station from the live camera."""
+
+    def _classify(self, frame: Any) -> Optional[StationId]:
+        return classify_bgr_frame(frame)
+
+
+class ArucoRecognizer(_CameraRecognizerBase):
+    """Recognise a printed ArUco marker (DICT_4X4_50) at a station.
+
+    Print the IDs in :data:`STATION_ARUCO_ID` (one per room). Needs
+    ``opencv-contrib`` on the Pi for ``cv2.aruco``.
+    """
+
+    def _classify(self, frame: Any) -> Optional[StationId]:
+        cv2 = self._cv2
+        try:
+            aruco = cv2.aruco
+            detector_dict = aruco.getPredefinedDictionary(aruco.DICT_4X4_50)
+        except AttributeError:               # cv2 built without contrib
+            self._dead = True
+            return None
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        corners, ids, _rej = aruco.detectMarkers(gray, detector_dict)
+        if ids is None or len(ids) == 0:
+            return None
+        seen = int(ids.flatten()[0])
+        for st, marker_id in STATION_ARUCO_ID.items():
+            if marker_id == seen:
+                return st
         return None

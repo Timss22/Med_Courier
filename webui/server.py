@@ -1,14 +1,20 @@
 import json, os, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from runner import Runner
+from hospital.jobs import CHARGE, JobBoard
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EXPERIMENTS = ("servo_rgb", "line", "avoid", "tcp", "slalom", "hospital", "patrol", "delivery")
+EXPERIMENTS = ("servo_rgb", "line", "avoid", "tcp", "slalom", "hospital", "patrol",
+               "delivery", "dispatch")
 
-# Most experiments are python2 scripts. The hospital mission is a python3 package
-# (real Enum/type hints; OpenCV is available in python3 on the Pi), so it opts in
-# to a different interpreter here. Everything else keeps the original behaviour.
-INTERPRETER = {"hospital": "python3"}
+# Most experiments are python2 scripts. The hospital mission and the dispatcher
+# are python3 packages (real Enum/type hints; OpenCV is available in python3 on
+# the Pi), so they opt in to a different interpreter here. Everything else keeps
+# the original behaviour.
+INTERPRETER = {"hospital": "python3", "dispatch": "python3"}
+
+#: job values the dispatch endpoints accept (menu slots 1-4, or "charge")
+DISPATCH_JOBS = ("1", "2", "3", "4", CHARGE)
 
 
 def default_command_for(name):
@@ -62,6 +68,17 @@ def make_server(port, log_path, command_for=default_command_for):
             elif self.path == "/stop":
                 runner.stop()
                 return self._json(200, {"running": None})
+            elif self.path.startswith("/dispatch/job/"):
+                # operator picked a job: publish it for the running dispatcher
+                job = self.path[len("/dispatch/job/"):]
+                if job not in DISPATCH_JOBS:
+                    return self._json(400, {"error": "unknown job: %s" % job})
+                JobBoard().post("job", job)
+                return self._json(200, {"posted": job})
+            elif self.path == "/dispatch/confirm":
+                # the patient's "received medication" button
+                JobBoard().post("confirm")
+                return self._json(200, {"posted": "confirm"})
             else:
                 self._json(404, {"error": "not found"})
 

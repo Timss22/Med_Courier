@@ -19,20 +19,11 @@ if _WEBUI not in sys.path:
     sys.path.insert(0, _WEBUI)
 
 from hospital.dispatch import Dispatcher
-from hospital.perception.recognition import StationId
+from hospital.jobs import JOB_MENU as MENU   # one source of truth with the WebUI
 from sim.recognizer import SimRecognizer
 from sim.render import render
 from sim.simconfig import make_config
 from sim.world import Sim
-
-# The pharmacy dispatch menu -- exactly the four options you specified. Each is
-# [room, end]; none is room->room, so the house rule holds by construction.
-MENU = [
-    ("Room A, then charging",         [StationId.ROOMA, StationId.DOCK]),
-    ("Room B, then charging",         [StationId.ROOMB, StationId.DOCK]),
-    ("Room A, then back to pharmacy", [StationId.ROOMA, StationId.PHARMACY]),
-    ("Room B, then back to pharmacy", [StationId.ROOMB, StationId.PHARMACY]),
-]
 
 
 class JobMenu:

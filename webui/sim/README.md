@@ -59,3 +59,29 @@ New modules it uses (added alongside your sister's code, hers untouched):
 | `sim/recognizer.py` | The sim's stand-in for the camera; also re-docks the robot on each read (models ArUco pose docking, which cancels drift over many legs). |
 | `sim/run_dispatch.py` | The console "WebUI": the pharmacy job menu + the patient button. |
 
+## Running the dispatcher on the REAL robot (WebUI)
+
+The dispatcher is wired into the actual web panel too:
+
+- `webui_dispatch.py` — the entry the framework launches (registered in
+  `server.py` as the `dispatch` experiment, python3).
+- `hospital/jobs.py` — the **job board**: server and robot run as separate
+  processes, so browser buttons write a one-slot JSON command file
+  (`dispatch_cmd.json`) that the dispatcher polls. Atomic writes; stale
+  presses from before launch are ignored.
+- `server.py` — two new endpoints: `POST /dispatch/job/<1-4|charge>` and
+  `POST /dispatch/confirm`.
+- `index.html` — the 🚚 Dispatcher button plus a control panel: four job
+  buttons, "Charge now", and the patient's "Received medication" button.
+
+On the Pi: `sudo python3 server.py` → open the panel → press 🚚 → the robot
+drives to the pharmacy and waits; press job buttons as needed. The patient
+presses ✅ at the room. STOP still brakes cleanly. (Recognition starts as
+"trust the count" — swap in the colour/ArUco recogniser when markers are
+mounted at the stations.)
+
+Covered by `tests/test_jobs.py` (job-board semantics, menu rules — runs
+anywhere) and `tests/test_dispatch_endpoints.py` (HTTP → board, runs anywhere);
+`tests/test_runner.py` / `tests/test_server.py` still cover the framework on
+Linux/WSL.
+
