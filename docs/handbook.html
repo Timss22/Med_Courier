@@ -1,0 +1,431 @@
+﻿<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<title>Hospital Robot â€” Handbook</title>
+<style>
+  :root{
+    --paper:#FAFBFA; --ink:#182226; --muted:#5A6B70; --line:#DCE4E3;
+    --accent:#0E7C7B; --accent-ink:#0A5D5C; --accent-wash:#E8F2F1;
+    --ok:#2E8B57; --warn:#B7791F; --crit:#B3403A; --info:#2A6FDB;
+    --code-bg:#F0F4F3; --card:#FFFFFF;
+    --sans:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;
+    --serif:Charter,"Bitstream Charter",Georgia,"Times New Roman",serif;
+    --mono:"Cascadia Code",Consolas,"SF Mono",Menlo,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#10171A; --ink:#E4ECEA; --muted:#93A6A3; --line:#263436;
+      --accent:#35B5AC; --accent-ink:#5ECFC7; --accent-wash:#15282A;
+      --ok:#54B98A; --warn:#D9A03F; --crit:#E0736C; --info:#6FA3F2;
+      --code-bg:#0B1213; --card:#151F22;
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#10171A; --ink:#E4ECEA; --muted:#93A6A3; --line:#263436;
+    --accent:#35B5AC; --accent-ink:#5ECFC7; --accent-wash:#15282A;
+    --ok:#54B98A; --warn:#D9A03F; --crit:#E0736C; --info:#6FA3F2;
+    --code-bg:#0B1213; --card:#151F22;
+  }
+  :root[data-theme="light"]{
+    --paper:#FAFBFA; --ink:#182226; --muted:#5A6B70; --line:#DCE4E3;
+    --accent:#0E7C7B; --accent-ink:#0A5D5C; --accent-wash:#E8F2F1;
+    --ok:#2E8B57; --warn:#B7791F; --crit:#B3403A; --info:#2A6FDB;
+    --code-bg:#F0F4F3; --card:#FFFFFF;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);
+       font-size:17px;line-height:1.65}
+  nav{position:sticky;top:0;z-index:10;background:var(--paper);border-bottom:1px solid var(--line);
+      font-family:var(--sans);font-size:13.5px}
+  nav .row{max-width:780px;margin:0 auto;padding:10px 20px;display:flex;gap:16px;
+      overflow-x:auto;white-space:nowrap;align-items:center}
+  nav a{color:var(--muted);text-decoration:none;letter-spacing:.02em}
+  nav a:hover,nav a:focus-visible{color:var(--accent-ink)}
+  nav .mark{color:var(--accent);font-weight:700;margin-right:2px;flex:none}
+  main{max-width:780px;margin:0 auto;padding:8px 20px 90px}
+  header.hero{padding:44px 0 8px}
+  .eyebrow{font-family:var(--sans);font-size:12px;font-weight:600;letter-spacing:.14em;
+      text-transform:uppercase;color:var(--accent-ink);margin:0 0 10px}
+  h1{font-family:var(--sans);font-size:clamp(30px,5.4vw,42px);font-weight:650;
+     letter-spacing:-.015em;line-height:1.12;margin:0 0 14px;text-wrap:balance}
+  .lede{font-size:19px;color:var(--muted);max-width:60ch;margin:0 0 22px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;font-family:var(--sans);font-size:13px}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--muted)}
+  .chip b{color:var(--ok);font-weight:600}
+  section{margin-top:58px}
+  h2{font-family:var(--sans);font-size:24px;font-weight:650;letter-spacing:-.01em;
+     margin:6px 0 14px;text-wrap:balance}
+  h3{font-family:var(--sans);font-size:17px;font-weight:650;margin:26px 0 8px}
+  p{max-width:66ch;margin:0 0 14px}
+  a{color:var(--accent-ink)}
+  .track{display:flex;justify-content:center;margin:26px 0}
+  figcaption{font-family:var(--sans);font-size:13px;color:var(--muted);text-align:center;margin-top:8px}
+  figure{margin:26px 0}
+  pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;
+      padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:13.5px;
+      line-height:1.6;margin:14px 0}
+  code{font-family:var(--mono);font-size:.88em;background:var(--code-bg);
+      border-radius:4px;padding:1px 5px}
+  pre code{background:none;padding:0}
+  .tablewrap{overflow-x:auto;margin:14px 0}
+  table{border-collapse:collapse;width:100%;font-family:var(--sans);font-size:14.5px}
+  th{text-align:left;font-weight:600;letter-spacing:.03em;font-size:12.5px;
+     text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--line);
+     padding:8px 12px 8px 0}
+  td{border-bottom:1px solid var(--line);padding:9px 12px 9px 0;vertical-align:top}
+  td code{white-space:nowrap}
+  td:first-child{font-weight:600}
+  .num{font-variant-numeric:tabular-nums}
+  ol.steps{counter-reset:step;list-style:none;margin:18px 0;padding:0}
+  ol.steps>li{counter-increment:step;position:relative;padding:0 0 22px 52px}
+  ol.steps>li::before{content:counter(step);position:absolute;left:0;top:1px;
+      width:32px;height:32px;border-radius:50%;background:var(--accent-wash);
+      color:var(--accent-ink);font-family:var(--sans);font-weight:650;font-size:15px;
+      display:flex;align-items:center;justify-content:center}
+  ol.steps>li:not(:last-child)::after{content:"";position:absolute;left:15.5px;top:38px;
+      bottom:4px;width:1px;background:var(--line)}
+  ol.steps b.t{font-family:var(--sans);font-weight:650;display:block;margin-bottom:2px}
+  ul.plain{list-style:none;padding:0;margin:14px 0}
+  ul.plain li{padding:4px 0 4px 22px;position:relative;max-width:70ch}
+  ul.plain li::before{content:"+";position:absolute;left:2px;color:var(--accent);
+      font-family:var(--sans);font-weight:700}
+  .check{font-family:var(--sans);font-size:15px;list-style:none;padding:0;margin:14px 0}
+  .check li{padding:2px 0}
+  .check label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;
+      padding:7px 10px;border-radius:8px}
+  .check label:hover{background:var(--accent-wash)}
+  .check input{margin-top:4px;accent-color:var(--accent);flex:none}
+  .check input:checked+span{color:var(--muted);text-decoration:line-through;
+      text-decoration-color:var(--line);text-decoration-thickness:1.5px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+      padding:16px 18px;margin:14px 0}
+  .card .k{font-family:var(--sans);font-size:12px;font-weight:600;letter-spacing:.1em;
+      text-transform:uppercase;margin:0 0 6px}
+  .k.ok{color:var(--ok)} .k.warn{color:var(--warn)} .k.crit{color:var(--crit)} .k.info{color:var(--info)}
+  .card p{margin:0;font-size:15.5px}
+  .feat{display:grid;grid-template-columns:1fr;gap:10px;margin:16px 0}
+  .feat .f{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .feat .f b{font-family:var(--sans);font-weight:650;font-size:15.5px;display:block;margin-bottom:3px}
+  .feat .f span{font-size:14.5px;color:var(--muted);display:block;max-width:65ch}
+  .feat .f .say{margin-top:8px;font-family:var(--sans);font-size:13px;color:var(--accent-ink);
+      background:var(--accent-wash);border-radius:6px;padding:6px 10px;display:block}
+  .grp{font-family:var(--sans);font-size:12.5px;font-weight:600;letter-spacing:.12em;
+      text-transform:uppercase;color:var(--muted);margin:26px 0 10px;
+      border-bottom:1px solid var(--line);padding-bottom:6px}
+  .led{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;
+      vertical-align:baseline}
+  footer{margin-top:70px;border-top:1px solid var(--line);padding-top:18px;
+      font-family:var(--sans);font-size:13px;color:var(--muted)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+  @media print{
+    :root,:root[data-theme="dark"]{
+      --paper:#FFFFFF; --ink:#182226; --muted:#5A6B70; --line:#DCE4E3;
+      --accent:#0E7C7B; --accent-ink:#0A5D5C; --accent-wash:#E8F2F1;
+      --ok:#2E8B57; --warn:#B7791F; --crit:#B3403A; --info:#2A6FDB;
+      --code-bg:#F0F4F3; --card:#FFFFFF;
+    }
+    nav{display:none}
+    body{font-size:11.5pt}
+    main{max-width:100%;padding:0 4mm}
+    section{margin-top:26px}
+    header.hero{padding:10px 0 4px}
+    .feat .f,.card,pre,tr,ol.steps>li{break-inside:avoid}
+    h2,h3{break-after:avoid}
+    a{color:var(--accent-ink);text-decoration:none}
+  }
+</style>
+
+<nav aria-label="Sections"><div class="row">
+  <span class="mark" aria-hidden="true">âœš</span>
+  <a href="#system">System</a>
+  <a href="#features">Features&nbsp;(PPT)</a>
+  <a href="#connect">Connect</a>
+  <a href="#combine">Combine</a>
+  <a href="#test">Test&nbsp;ladder</a>
+  <a href="#demo">Demo</a>
+  <a href="#tuning">Tuning</a>
+  <a href="#next">Next</a>
+</div></nav>
+
+<main>
+<header class="hero">
+  <p class="eyebrow">Project handbook Â· for Nataly</p>
+  <h1>Smart Hospital Delivery Robot</h1>
+  <p class="lede">One brain, two bodies: the same Python code drives a physics simulator
+  on the PC and the Yahboom 4WD car on the Raspberry&nbsp;Pi. This is the field guide â€”
+  how it works, how to deploy it, what to test, how to demo it, and what to put on the slides.</p>
+  <div class="chips">
+    <span class="chip"><b>62 / 62</b>&nbsp;tests passing</span>
+    <span class="chip"><b>25 / 25</b>&nbsp;random-obstacle sim runs</span>
+    <span class="chip">full dispatch shift verified in sim</span>
+  </div>
+</header>
+
+<section id="system">
+  <p class="eyebrow">01 â€” The system</p>
+  <h2>A hospital cross, driven by a state machine</h2>
+  <p>The track is a plus of black tape â€” one hub, four dead-end stations. The robot has no
+  wheel encoders and no GPS: it knows where it is by <em>counting features</em> (every
+  all-black patch it crosses) and, since the dispatcher upgrade, by <em>recognising</em> the
+  station it parked at. The mission is a finite state machine: at any moment the robot is in
+  exactly one named state, and only defined events move it to the next one.</p>
+
+  <figure>
+  <div class="track">
+  <svg width="270" height="270" viewBox="0 0 270 270" role="img" aria-label="Plus-shaped track: dock west, pharmacy south, Room B east, Room A north, hub centre">
+    <line x1="45" y1="135" x2="225" y2="135" stroke="var(--muted)" stroke-width="3"/>
+    <line x1="135" y1="45" x2="135" y2="225" stroke="var(--muted)" stroke-width="3"/>
+    <rect x="121" y="121" width="28" height="28" rx="4" fill="var(--accent)"/>
+    <rect x="28" y="121" width="22" height="28" rx="4" fill="var(--info)"/>
+    <rect x="220" y="121" width="22" height="28" rx="4" fill="var(--ok)"/>
+    <rect x="121" y="28" width="28" height="22" rx="4" fill="var(--warn)"/>
+    <rect x="121" y="220" width="28" height="22" rx="4" fill="var(--crit)"/>
+    <text x="135" y="16" text-anchor="middle" font-family="var(--sans)" font-size="12.5" fill="var(--ink)">Room A (N)</text>
+    <text x="135" y="262" text-anchor="middle" font-family="var(--sans)" font-size="12.5" fill="var(--ink)">Pharmacy (S)</text>
+    <text x="24" y="112" text-anchor="start" font-family="var(--sans)" font-size="12.5" fill="var(--ink)">Dock (W)</text>
+    <text x="246" y="112" text-anchor="end" font-family="var(--sans)" font-size="12.5" fill="var(--ink)">Room B (E)</text>
+    <text x="135" y="171" text-anchor="middle" font-family="var(--sans)" font-size="11" fill="var(--muted)">hub</text>
+  </svg>
+  </div>
+  <figcaption>The route map is stored as a graph of hub bearings â€” turns for any
+  room-to-any-room trip are computed, not hand-coded.</figcaption>
+  </figure>
+
+  <h3>The layered brain</h3>
+  <p>Four layers, each talking only to the one below. Hardware (motors, sensors) knows nothing
+  about the mission; control (FSM, navigation, line follower) never touches a pin. The seam
+  between them â€” <code>hardware/backend.py</code> â€” auto-detects the Raspberry&nbsp;Pi: real
+  <code>RPi.GPIO</code> on the car, a fake or the simulator elsewhere. That one seam is why
+  the identical code runs on a laptop and on the robot.</p>
+
+  <h3>Status light = state</h3>
+  <p>
+    <span class="led" style="background:var(--ok)"></span>green idle / complete&nbsp;&nbsp;
+    <span class="led" style="background:var(--muted)"></span>white travelling&nbsp;&nbsp;
+    <span class="led" style="background:var(--info)"></span>blue loading / waiting pickup&nbsp;&nbsp;
+    <span class="led" style="background:var(--crit)"></span>red obstacle / flashing = fail-loud error
+  </p>
+</section>
+
+<section id="features">
+  <p class="eyebrow">02 â€” Engineered features</p>
+  <h2>What to claim on the slides</h2>
+  <p>Each card is one engineering decision: what it is, and a ready-to-paste line for the
+  presentation. These are defensible claims â€” every one is implemented and tested.</p>
+
+  <div class="grp">Navigation &amp; localisation</div>
+  <div class="feat">
+    <div class="f"><b>Finite-state-machine mission control</b>
+      <span>Nine states, table-driven transitions, re-entrant obstacle state, terminal error state. The whole behaviour fits on one diagram.</span>
+      <span class="say">â€œThe entire mission is a formally-defined FSM â€” predictable, inspectable, and unit-tested without hardware.â€</span></div>
+    <div class="f"><b>Encoder-less localisation by feature counting</b>
+      <span>No odometry exists on this car, so position = count of track features per leg, validated against a route plan.</span>
+      <span class="say">â€œWe localise without encoders or markers by counting track topology â€” and every count is cross-checked against the plan.â€</span></div>
+    <div class="f"><b>Geometric station discrimination</b>
+      <span>A stop box and a crossroads read identically (all-black). The robot creeps forward and peeks: white beyond = dead-end station. A physical fact, not a timer guess.</span>
+      <span class="say">â€œStation-vs-intersection is decided by geometry, not fragile timing.â€</span></div>
+    <div class="f"><b>Closed-loop turns, no dead reckoning</b>
+      <span>Turns blind-kick past the false lock, then seek until a centre sensor re-acquires tape. Timed-out seek = navigation fault.</span>
+      <span class="say">â€œEvery motion primitive is closed-loop on the sensors; open-loop timed moves are banned by design.â€</span></div>
+    <div class="f"><b>Computed route map (topological graph)</b>
+      <span>Stations sit on compass bearings from the hub; the turn for any originâ†’destination is derived from bearings. Adding a room = adding a node.</span>
+      <span class="say">â€œRoutes arenâ€™t hard-coded: the robot carries a graph of the corridor network and computes each trip.â€</span></div>
+    <div class="f"><b>Vision-based station recognition</b>
+      <span>On arrival the camera classifies the stationâ€™s colour card (HSV, majority vote over frames); ArUco marker support is built in for scale. Mismatch with the count = caught error.</span>
+      <span class="say">â€œThe robot doesnâ€™t assume where it is â€” it looks: colour cards today, ArUco fiducials for a full-size hospital.â€</span></div>
+  </div>
+
+  <div class="grp">Safety &amp; reliability</div>
+  <div class="feat">
+    <div class="f"><b>Stop-and-wait obstacle policy with hysteresis</b>
+      <span>Median-filtered ultrasonic ranging; blocked under 30&nbsp;cm, resumes only after the path stays clear beyond 40&nbsp;cm for 0.8&nbsp;s â€” no flicker when a person hovers at the threshold.</span>
+      <span class="say">â€œIn a hospital corridor the robot never swerves: it stops, waits, and resumes â€” with hysteresis so it canâ€™t oscillate.â€</span></div>
+    <div class="f"><b>Fail-loud watchdog</b>
+      <span>Miscount, lost line, or missed turn â†’ flashing red, brake, terminal ERROR. It never wanders.</span>
+      <span class="say">â€œOur failure mode is a stationary robot flashing red â€” never a lost robot roaming a ward.â€</span></div>
+    <div class="f"><b>Debounced, self-rearming feature detection</b>
+      <span>All-black must hold 0.12&nbsp;s to count, and canâ€™t double-count while parked on a box; hard mission time-cap; clean SIGINT braking.</span>
+      <span class="say">â€œEvery sensor event is debounced and latched; the mission has a hard time cap and a clean emergency stop.â€</span></div>
+  </div>
+
+  <div class="grp">Software engineering</div>
+  <div class="feat">
+    <div class="f"><b>Hardware seam + dependency injection</b>
+      <span>GPIO, clock, sleep, camera and logger are all injected. 62 unit/integration tests run on any laptop, no robot needed.</span>
+      <span class="say">â€œThe full mission logic is unit-tested off-robot â€” 62 tests â€” because hardware sits behind one swappable seam.â€</span></div>
+    <div class="f"><b>Closed-loop physics simulator</b>
+      <span>Differential-drive kinematics, virtual line sensors, ultrasonic and camera stand-ins drive the <em>unmodified</em> mission code; 25/25 randomized-obstacle runs complete.</span>
+      <span class="say">â€œWe built a digital twin: the same brain drives a simulated car, so logic bugs are found for free before touching hardware.â€</span></div>
+    <div class="f"><b>Proportional (not PID) line follower â€” on purpose</b>
+      <span>The 4-channel tracker is digital (~7 discrete error levels); a derivative term would amplify quantisation noise. Saturated corrections fall back to in-place spins.</span>
+      <span class="say">â€œWe chose P-control over PID deliberately: with a digital sensor array, the D-term is pure noise.â€</span></div>
+  </div>
+
+  <div class="grp">Dispatch system (the extension)</div>
+  <div class="feat">
+    <div class="f"><b>Multi-room dispatcher with web control</b>
+      <span>Operator picks jobs in the browser (â€œRoom B, then back to pharmacyâ€); the robot shuttles pharmacyâ†”rooms all shift and parks at the dock on command.</span>
+      <span class="say">â€œBeyond the fixed mission, the robot runs operator-dispatched itineraries from a web panel â€” rush-hour back-and-forth included.â€</span></div>
+    <div class="f"><b>Routing policy enforcement</b>
+      <span>House rule â€” never roomâ†’room, always via pharmacy/dock â€” validated on every itinerary before a wheel turns.</span>
+      <span class="say">â€œHospital routing policy is enforced in code: invalid itineraries are rejected before departure.â€</span></div>
+    <div class="f"><b>Patient confirmation loop</b>
+      <span>At a room the robot waits (blue light) for the patientâ€™s â€˜received medicationâ€™ button in the web panel, then continues; times out gracefully.</span>
+      <span class="say">â€œDelivery is closed-loop with the patient: a confirmation button completes each handover.â€</span></div>
+    <div class="f"><b>Atomic job board between processes</b>
+      <span>Web server and robot run as separate processes; buttons publish to a one-slot atomic JSON file the dispatcher polls â€” stale presses ignored by design.</span>
+      <span class="say">â€œA small, race-safe job board decouples the UI from the robot process â€” simple, inspectable, restart-proof.â€</span></div>
+  </div>
+</section>
+
+<section id="connect">
+  <p class="eyebrow">03 â€” Connect &amp; deploy</p>
+  <h2>Getting the code onto the car</h2>
+  <p>The code runs <em>on</em> the Pi, not from the laptop. Deployment is a copy + one command.</p>
+  <ol class="steps">
+    <li><b class="t">Join the carâ€™s WiFi</b>
+      The Pi is at <code>192.168.50.1</code>, user <code>pi</code>.</li>
+    <li><b class="t">Copy the project over</b>
+      From Windows PowerShell, in the folder that contains <code>webui\</code>:
+      <pre><code>scp -r .\webui pi@192.168.50.1:~/hospital_webui</code></pre></li>
+    <li><b class="t">Log in and sanity-check</b>
+      <pre><code>ssh pi@192.168.50.1
+cd ~/hospital_webui
+python3 -c "import numpy, cv2"          # deps present?
+python3 tests/test_hospital_units.py    # expect: OK</code></pre></li>
+    <li><b class="t">Start the control panel</b>
+      <pre><code>sudo pkill -x bluetooth_contro   # free the GPIO
+sudo python3 server.py</code></pre>
+      Open <code>http://192.168.50.1:8000</code> in any browser on the same WiFi.</li>
+    <li><b class="t">Drive</b>
+      ðŸ’Š runs the fixed mission; ðŸšš starts the dispatcher (job buttons live below it).
+      The red <b>STOP</b> always brakes cleanly.</li>
+  </ol>
+  <div class="card"><p class="k warn">Tuning note</p>
+  <p>The simulatorâ€™s <code>sim/simconfig.py</code> numbers are for the virtual track only.
+  The car reads <code>hospital/config.py</code> â€” expect to tune turn kicks and speeds
+  against the real tape (thatâ€™s a feature of the design, not a defect).</p></div>
+</section>
+
+<section id="combine">
+  <p class="eyebrow">04 â€” How it all combines</p>
+  <h2>What runs where</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Piece</th><th>Runs on</th><th>Role</th></tr>
+    <tr><td><code>hospital/</code> package</td><td class="num">PC + Pi</td><td>The brain: FSM, navigation, follower, perception, dispatcher, route map, recognition</td></tr>
+    <tr><td><code>server.py</code> + <code>index.html</code></td><td>Pi</td><td>Web panel; launches experiments; <code>/dispatch/*</code> job &amp; confirm endpoints</td></tr>
+    <tr><td><code>webui_hospital.py</code></td><td>Pi</td><td>ðŸ’Š entry â€” the fixed pharmacyâ†’Room&nbsp;Bâ†’home mission</td></tr>
+    <tr><td><code>webui_dispatch.py</code></td><td>Pi</td><td>ðŸšš entry â€” operator-dispatched multi-room shifts, colour recognition wired in</td></tr>
+    <tr><td><code>hospital/jobs.py</code></td><td>Pi</td><td>Atomic job board file between server and robot processes</td></tr>
+    <tr><td><code>sim/</code></td><td>PC</td><td>Digital twin: physics, ASCII map, both demo runners</td></tr>
+    <tr><td><code>tests/</code> (62)</td><td class="num">PC + Pi</td><td>Units, mission loop, job board, HTTP endpoints, recognition (server/runner tests: Linux)</td></tr>
+  </table></div>
+  <p>Chain of command in dispatch mode: browser button â†’
+  <code>POST /dispatch/job/3</code> â†’ server writes <code>dispatch_cmd.json</code> â†’
+  dispatcher polls it â†’ route map plans the leg â†’ the same follower/turn primitives drive it
+  â†’ camera confirms the station â†’ patient button closes the loop.</p>
+</section>
+
+<section id="test">
+  <p class="eyebrow">05 â€” Test ladder</p>
+  <h2>Bench first, integrate second</h2>
+  <p>Each rung proves one thing. Donâ€™t skip rungs â€” a failure higher up is then always the
+  <em>new</em> variable. Tick them off as you go (this checklist is yours, it isnâ€™t saved anywhere).</p>
+  <ul class="check">
+    <li><label><input type="checkbox"><span><b>Smoke:</b> <code>python3 tests/test_hospital_units.py</code> on the Pi â†’ OK</span></label></li>
+    <li><label><input type="checkbox"><span><b>Line sensor, static:</b> car on tape, <code>sudo python3 snap.py</code> â†’ centred reads <code>1 0 0 1</code></span></label></li>
+    <li><label><input type="checkbox"><span><b>Motors, wheels off the ground:</b> 3.9 button a few seconds â†’ all four wheels spin; STOP works</span></label></li>
+    <li><label><input type="checkbox"><span><b>Ultrasonic:</b> 3.11 button, hand at ~20&nbsp;cm â†’ reacts</span></label></li>
+    <li><label><input type="checkbox"><span><b>Track build:</b> ~19&nbsp;mm black tape plus-shape, arms ~1&nbsp;m, solid black 6â€“8&nbsp;cm squares at dead-ends, matte on light floor</span></label></li>
+    <li><label><input type="checkbox"><span><b>Mission leg 1 only:</b> ðŸ’Š with a finger on STOP; tune one config number at a time</span></label></li>
+    <li><label><input type="checkbox"><span><b>Full ðŸ’Š mission:</b> three consecutive clean runs</span></label></li>
+    <li><label><input type="checkbox"><span><b>Obstacle:</b> step into its path â†’ stops, waits, resumes when you leave</span></label></li>
+    <li><label><input type="checkbox"><span><b>Camera:</b> MJPG stream on :8080 up â†’ Room&nbsp;B pickup-confirm is live (fallback works without it)</span></label></li>
+    <li><label><input type="checkbox"><span><b>Dispatcher ðŸšš:</b> job buttons, patient âœ…, charge â€” one full shift</span></label></li>
+    <li><label><input type="checkbox"><span><b>Colour cards (optional):</b> mount cards, watch â€œRECOGNISED â€¦â€ lines appear in the log</span></label></li>
+  </ul>
+
+  <h3>Running the whole test suite</h3>
+  <p>On the development PC (Windows, from the <code>webui</code> folder â€” needs
+  <code>pip install numpy</code> once):</p>
+  <pre><code>cd hospital_dev\webui
+python tests/test_hospital_units.py      # 29 â€” hardware wrappers, perception, control
+python tests/test_hospital_mission.py    # 10 â€” mission loop / FSM wiring
+python tests/test_jobs.py                #  9 â€” dispatch job board + menu rules
+python tests/test_dispatch_endpoints.py  #  4 â€” web buttons reach the robot
+python tests/test_recognition.py         # 10 â€” station colour classification
+
+python sim/run.py --seed 7               # watch the full mission in the simulator
+python sim/run_dispatch.py               # watch a full dispatcher shift</code></pre>
+  <p>On the Raspberry Pi (Linux â€” the two framework tests also run there):</p>
+  <pre><code>cd ~/hospital_webui
+python3 tests/test_hospital_units.py
+python3 tests/test_hospital_mission.py
+python3 tests/test_jobs.py
+python3 tests/test_dispatch_endpoints.py
+python3 tests/test_recognition.py
+python3 tests/test_runner.py             # subprocess control (Linux-only)
+python3 tests/test_server.py             # web server routes (Linux-only)</code></pre>
+  <p>Every file ends with <code>OK</code> when it passes. 62 tests run anywhere;
+  the last two are Linux-only by design.</p>
+</section>
+
+<section id="demo">
+  <p class="eyebrow">06 â€” Demo runbook</p>
+  <h2>Two demos, seven minutes</h2>
+  <h3>Demo 1 â€” the fixed mission (ðŸ’Š, ~2 min)</h3>
+  <ol class="steps">
+    <li><b class="t">Set the scene</b> â€œCharging dock, pharmacy, two wards, one corridor hub. No encoders, no GPS â€” it navigates by counting and looking.â€</li>
+    <li><b class="t">Press ðŸ’Š</b> Narrate the LED: white = travelling, blue = loading medicine, then Room&nbsp;B, then home, flashing green = complete.</li>
+    <li><b class="t">Step into its path mid-leg</b> â€œIt will never swerve around a patient â€” it stops, holds, and resumes.â€ Step aside; it continues.</li>
+  </ol>
+  <h3>Demo 2 â€” the dispatcher (ðŸšš, ~4 min)</h3>
+  <ol class="steps">
+    <li><b class="t">Press ðŸšš</b> The robot drives to the pharmacy and waits for orders â€” â€œthis is a shift, not a script.â€</li>
+    <li><b class="t">Dispatch â€œRoom B, then back to pharmacyâ€</b> At Room&nbsp;B it waits, blue-blinking, for the patient. Press âœ… <b>Received medication</b> â€” it heads back for the next load.</li>
+    <li><b class="t">Dispatch â€œRoom A, then chargingâ€</b> Different room, computed route, then it parks itself at the dock. Point at the log: every arrival line says <i>RECOGNISED â€” matches the count</i>.</li>
+    <li><b class="t">Fallback story (have ready)</b> If hardware misbehaves, run the same two demos in the simulator on the laptop â€” same code, same log lines â€” and say exactly that: â€œsame brain, two bodies.â€</li>
+  </ol>
+  <div class="card"><p class="k info">Judge-proofing</p>
+  <p>Three likely questions: <i>â€œWhat if it miscounts?â€</i> â€” it fails loud, stops, flashes red,
+  and vision cross-checks every arrival. <i>â€œWhy not PID?â€</i> â€” digital sensor, ~7 error
+  levels, a D-term is noise. <i>â€œDoes it scale?â€</i> â€” the route map is a graph and the
+  markers become ArUco IDs; adding a ward is data, not code.</p></div>
+</section>
+
+<section id="tuning">
+  <p class="eyebrow">07 â€” Tuning cheat-sheet</p>
+  <h2>One number at a time, in <code>hospital/config.py</code></h2>
+  <div class="tablewrap"><table>
+    <tr><th>Symptom on the tape</th><th>Knob</th><th>Direction</th></tr>
+    <tr><td>Stops sideways mid-turn, hunts forever</td><td><code>TURN_KICK</code> / <code>TURN_AROUND_KICK</code></td><td>increase</td></tr>
+    <tr><td>Spins past the new line, overshoots</td><td><code>TURN_KICK</code> / <code>TURN_AROUND_KICK</code></td><td>decrease</td></tr>
+    <tr><td>Wobbles / zig-zags on straights</td><td><code>FOLLOW_KP</code></td><td>decrease</td></tr>
+    <tr><td>Sluggish on curves, drifts off outside</td><td><code>FOLLOW_KP</code></td><td>increase</td></tr>
+    <tr><td>Too fast to observe / tune</td><td><code>DUTY_CRUISE</code> / <code>DUTY_TURN</code></td><td>decrease</td></tr>
+    <tr><td>Counts a crossing twice / misses boxes</td><td><code>STOPBOX_DEBOUNCE</code></td><td>adjust Â±</td></tr>
+    <tr><td>Stops too late for obstacles</td><td><code>US_STOP_CM</code></td><td>increase</td></tr>
+    <tr><td>Colour cards not recognised</td><td><code>HUE_TOLERANCE</code> / <code>MIN_SATURATION</code> (recognition.py)</td><td>widen / lower</td></tr>
+  </table></div>
+</section>
+
+<section id="next">
+  <p class="eyebrow">08 â€” What could come next</p>
+  <h2>Future work (also a good final slide)</h2>
+  <ul class="plain">
+    <li><b>ArUco markers at every station</b> â€” print DICT_4X4_50 IDs 0â€“3; swap one class (<code>ArucoRecognizer</code>) in <code>webui_dispatch.py</code>. Scales to hundreds of rooms and enables precise docking.</li>
+    <li><b>Bigger map</b> â€” more hubs and wards are new nodes in the route graph; the planner already generalises.</li>
+    <li><b>Obstacle avoidance mode</b> â€” swerve-and-return as a selectable alternative to stop-and-wait (needs a pan servo for side sensing; kept out by deliberate safety choice).</li>
+    <li><b>Wheel encoders</b> â€” would add true odometry and unlock speed control and distance-based sanity checks.</li>
+    <li><b>Job queue &amp; battery awareness</b> â€” queue multiple pending jobs; return to dock automatically below a charge threshold.</li>
+    <li><b>Delivery audit log</b> â€” timestamped record of each handover (station, recognised ID, patient confirm) for the â€œhospital complianceâ€ story.</li>
+  </ul>
+</section>
+
+<footer>
+  Smart Hospital Delivery Robot Â· Yahboom 4WD / Raspberry Pi Â· handbook generated from the
+  verified <code>hospital_dev</code> build â€” 62 tests passing, simulator-validated.
+</footer>
+</main>
+
